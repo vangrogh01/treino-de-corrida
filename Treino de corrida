@@ -1,0 +1,311 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Treino para Corrida</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --accent: #e74c3c;
+            --light: #f9f9f9;
+            --dark: #333;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .training-plan {
+            display: none;
+        }
+        
+        .week {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .week-title {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .training-day {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dotted #eee;
+        }
+        
+        .day {
+            font-weight: 500;
+        }
+        
+        .workout {
+            text-align: right;
+        }
+        
+        .pace-info {
+            background-color: #eaf7ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Plano de Treino para Corrida</h1>
+            <p>Gere seu plano personalizado para atingir seus objetivos</p>
+        </header>
+        
+        <div class="card">
+            <h2>Informe seus dados</h2>
+            <form id="runner-form">
+                <div class="form-group">
+                    <label for="max-distance">Qual a maior distância que você já correu? (km)</label>
+                    <input type="number" id="max-distance" min="0" step="0.1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="best-time">Melhor tempo em uma corrida (minutos)</label>
+                    <input type="number" id="best-time" min="0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="best-distance">Para qual distância foi esse tempo?</label>
+                    <select id="best-distance" required>
+                        <option value="3">3km</option>
+                        <option value="5">5km</option>
+                        <option value="10">10km</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="goal">Qual seu objetivo?</label>
+                    <select id="goal" required>
+                        <option value="5">5km</option>
+                        <option value="10">10km</option>
+                        <option value="21">Meia Maratona (21km)</option>
+                        <option value="42">Maratona (42km)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="timeline">Em quantos meses você quer atingir esse objetivo?</label>
+                    <input type="number" id="timeline" min="1" max="12" required>
+                </div>
+                
+                <button type="submit">Gerar Plano de Treino</button>
+            </form>
+        </div>
+        
+        <div id="training-plan" class="training-plan card">
+            <h2>Seu Plano de Treinamento</h2>
+            <div id="plan-details"></div>
+            <div id="pace-info" class="pace-info"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('runner-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Coletar dados do formulário
+            const maxDistance = parseFloat(document.getElementById('max-distance').value);
+            const bestTime = parseFloat(document.getElementById('best-time').value);
+            const bestDistance = parseFloat(document.getElementById('best-distance').value);
+            const goal = parseFloat(document.getElementById('goal').value);
+            const timeline = parseInt(document.getElementById('timeline').value);
+            
+            // Calcular ritmo atual (min/km)
+            const currentPace = bestTime / bestDistance;
+            
+            // Gerar plano de treinamento
+            generateTrainingPlan(maxDistance, currentPace, goal, timeline);
+        });
+        
+        function generateTrainingPlan(maxDistance, currentPace, goal, timeline) {
+            const planDetails = document.getElementById('plan-details');
+            const paceInfo = document.getElementById('pace-info');
+            
+            // Limpar conteúdo anterior
+            planDetails.innerHTML = '';
+            
+            // Validar se o objetivo é realista
+            if (goal > maxDistance * 3 && timeline < 3) {
+                planDetails.innerHTML = `
+                    <p style="color: var(--accent); font-weight: 600;">
+                        Seu objetivo pode ser muito ambicioso para o tempo disponível.
+                        Recomendamos aumentar o prazo ou considerar um objetivo menor.
+                    </p>
+                `;
+                document.getElementById('training-plan').style.display = 'block';
+                return;
+            }
+            
+            // Calcular ritmo alvo (5% mais rápido que o atual para distâncias menores, 
+            // ou manter para distâncias maiores)
+            const targetPace = goal <= 10 ? currentPace * 0.95 : currentPace;
+            const targetTime = (goal * targetPace).toFixed(0);
+            
+            // Exibir informações de ritmo
+            paceInfo.innerHTML = `
+                <h3>Informações de Ritmo</h3>
+                <p>Seu ritmo atual: <strong>${currentPace.toFixed(2)} min/km</strong></p>
+                <p>Ritmo alvo: <strong>${targetPace.toFixed(2)} min/km</strong></p>
+                <p>Tempo estimado para completar ${goal}km: <strong>${targetTime} minutos</strong></p>
+            `;
+            
+            // Gerar semanas de treinamento
+            const totalWeeks = timeline * 4;
+            let weeklyDistance = maxDistance;
+            
+            for (let week = 1; week <= totalWeeks; week++) {
+                const weekElement = document.createElement('div');
+                weekElement.className = 'week';
+                
+                // Aumentar progressivamente a distância semanal
+                weeklyDistance = Math.min(goal * 1.5, weeklyDistance * 1.1);
+                
+                weekElement.innerHTML = `
+                    <div class="week-title">Semana ${week}</div>
+                    <div class="training-day">
+                        <span class="day">Segunda-feira:</span>
+                        <span class="workout">Descanso ou cross-training</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Terça-feira:</span>
+                        <span class="workout">${calculateDistance(weeklyDistance, 0.25, goal)} km em ritmo confortável</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Quarta-feira:</span>
+                        <span class="workout">Treino de força ou descanso</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Quinta-feira:</span>
+                        <span class="workout">${calculateDistance(weeklyDistance, 0.2, goal)} km com tiros de velocidade</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Sexta-feira:</span>
+                        <span class="workout">Descanso</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Sábado:</span>
+                        <span class="workout">${calculateDistance(weeklyDistance, 0.4, goal)} km de longão</span>
+                    </div>
+                    <div class="training-day">
+                        <span class="day">Domingo:</span>
+                        <span class="workout">Descanso ou recuperação ativa</span>
+                    </div>
+                `;
+                
+                planDetails.appendChild(weekElement);
+            }
+            
+            // Mostrar o plano de treinamento
+            document.getElementById('training-plan').style.display = 'block';
+        }
+        
+        function calculateDistance(weeklyDistance, percentage, goal) {
+            let distance = weeklyDistance * percentage;
+            
+            // Limitar a distância máxima por sessão
+            if (percentage > 0.3) { // Se for longão
+                distance = Math.min(distance, goal * 1.2);
+            } else {
+                distance = Math.min(distance, goal);
+            }
+            
+            return distance.toFixed(1);
+        }
+    </script>
+</body>
+</html>
